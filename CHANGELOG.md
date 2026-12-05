@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.1](https://github.com/chrischall/housecallpro-mcp/compare/v1.3.0...v1.3.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#123](https://github.com/chrischall/housecallpro-mcp/issues/123)) ([a576a2e](https://github.com/chrischall/housecallpro-mcp/commit/a576a2e1aab567a8a4b8b10c33c52045e8c18c83))
+* **deps:** Bump @chrischall/mcp-utils from 3.4.0 to 3.7.2 in the production-dependencies group ([#114](https://github.com/chrischall/housecallpro-mcp/issues/114)) ([3a98910](https://github.com/chrischall/housecallpro-mcp/commit/3a989108c897721065dde4b6b7d094ddd990a05e))
+* **deps:** Bump @chrischall/mcp-utils from 3.7.2 to 3.9.0 in the production-dependencies group ([#116](https://github.com/chrischall/housecallpro-mcp/issues/116)) ([6d450b1](https://github.com/chrischall/housecallpro-mcp/commit/6d450b1440dccc364016870faf2c40e5a64d86cc))
+* **deps:** Bump cross-spawn from 7.0.6 to 7.1.2 in the security group across 1 directory ([#120](https://github.com/chrischall/housecallpro-mcp/issues/120)) ([3afd397](https://github.com/chrischall/housecallpro-mcp/commit/3afd397f23ec831e327f974c78713c60731e1431))
+
 ## [1.3.0](https://github.com/chrischall/housecallpro-mcp/compare/v1.2.4...v1.3.0) (2026-11-04)
 
 
