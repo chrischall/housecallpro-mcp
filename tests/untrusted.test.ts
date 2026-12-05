@@ -8,7 +8,7 @@
  * as data, and its description says so up front.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
+import { createTestHarness, parseToolResult, textOf } from '@chrischall/mcp-utils/test';
 import { UNTRUSTED_DESCRIPTION_SUFFIX } from '@chrischall/mcp-utils';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { HousecallProClient } from '../src/client.js';
@@ -60,10 +60,6 @@ async function harness(doc: unknown, token = ESTIMATE_TOKEN) {
   return createTestHarness((server) => registerEstimateTools(server, client));
 }
 
-function textOf(result: CallToolResult): string {
-  const block = result.content[0];
-  return block && block.type === 'text' ? block.text : '';
-}
 
 const cases: Array<[string, string, unknown, Record<string, unknown>, string?]> = [
   ['get_estimate compact', 'housecallpro_get_estimate', ESTIMATE_DOC, {}],
