@@ -4,7 +4,7 @@
   "version": "1.3.0",
   "description": "Read Housecall Pro estimates from the customer link your contractor sent you, and decline options — via MCP",
   "author": {
-    "name": "Chris Chall"
+    "name": "Chris Hall"
   },
   "homepage": "https://github.com/chrischall/housecallpro-mcp",
   "repository": "https://github.com/chrischall/housecallpro-mcp",
