@@ -4,8 +4,7 @@
  * this server cannot honour being advertised.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
-import type { CallToolResult } from '@modelcontextprotocol/server';
+import { createTestHarness, parseToolResult, textOf } from '@chrischall/mcp-utils/test';
 import { HousecallProClient } from '../src/client.js';
 import { LinkRegistry } from '../src/links.js';
 import { HCP_VIEWS, viewEstimate, viewInvoice } from '../src/normalize.js';
@@ -68,11 +67,6 @@ async function harness(doc: unknown, token = ESTIMATE_TOKEN) {
   return { h, fetchImpl };
 }
 
-/** The single text block a fleet tool returns, unparsed. */
-function textOf(result: CallToolResult): string {
-  const block = result.content[0];
-  return block && block.type === 'text' ? block.text : '';
-}
 
 describe('the rung ladder', () => {
   it('honours exactly compact and raw — no `full`, which would alias compact', () => {

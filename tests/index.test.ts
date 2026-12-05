@@ -1,5 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { createTestHarness, parseToolResult, type TestHarnessOptions } from '@chrischall/mcp-utils/test';
+import { describe, expect, it } from 'vitest';
+import {
+  callConfirmed,
+  confirmPreview,
+  createTestHarness,
+  ELICIT_ACCEPT,
+  ELICIT_DECLINE,
+  parseToolResult,
+  restoreEnvAfterEach,
+  type TestHarnessOptions,
+} from '@chrischall/mcp-utils/test';
 import { HousecallProClient } from '../src/client.js';
 import { LinkRegistry } from '../src/links.js';
 import { registerEstimateTools } from '../src/tools/estimates.js';
@@ -69,11 +78,7 @@ describe('housecallpro_decline_estimate', () => {
   // A harness created without an elicitation handler is a client that cannot
   // be prompted, so the default MCP_CONFIRM_MODE (ask-user) takes the two-step
   // token flow: phase 1 previews, phase 2 with the token acts.
-  const savedMode = process.env.MCP_CONFIRM_MODE;
-  afterEach(() => {
-    if (savedMode === undefined) delete process.env.MCP_CONFIRM_MODE;
-    else process.env.MCP_CONFIRM_MODE = savedMode;
-  });
+  restoreEnvAfterEach();
 
   /**
    * A fetch that serves the estimate for GETs and `{ ok: true }` for the
@@ -108,13 +113,6 @@ describe('housecallpro_decline_estimate', () => {
     return e;
   }
 
-  /** Phase 1 then phase 2 with the returned token. */
-  async function confirmed(h: Awaited<ReturnType<typeof harnessWith>>, args: Record<string, unknown>) {
-    const preview = parse(await h.callTool('housecallpro_decline_estimate', args));
-    expect(preview.status).toBe('confirmation-required');
-    return h.callTool('housecallpro_decline_estimate', { ...args, confirmToken: preview.confirmToken });
-  }
-
   it('phase 1 previews exactly what would be sent and posts nothing', async () => {
     const s = scripted(ESTIMATE, ESTIMATE);
     const h = await harnessWith(s.fetchImpl);
@@ -145,7 +143,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(ESTIMATE, declined);
 
     const h = await harnessWith(s.fetchImpl);
-    const out = parse(await confirmed(h, { option_ids: ['est_1'] }));
+    const out = parse(await callConfirmed(h, 'housecallpro_decline_estimate', { option_ids: ['est_1'] }));
 
     expect(s.posts()).toBe(1);
     expect(out.declined).toEqual(['est_1']);
@@ -158,7 +156,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(ESTIMATE, withOptions({ id: 'est_1', status: 'Declined' }));
     const h = await harnessWith(s.fetchImpl);
 
-    const preview = parse(await h.callTool('housecallpro_decline_estimate', { option_ids: ['est_1'] }));
+    const preview = await confirmPreview(h, 'housecallpro_decline_estimate', { option_ids: ['est_1'] });
     const args = { option_ids: ['est_1'], confirmToken: preview.confirmToken };
     await h.callTool('housecallpro_decline_estimate', args);
     expect(s.posts()).toBe(1);
@@ -177,7 +175,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(before, before);
     const h = await harnessWith(s.fetchImpl);
 
-    const preview = parse(await h.callTool('housecallpro_decline_estimate', { option_ids: ['est_1'] }));
+    const preview = await confirmPreview(h, 'housecallpro_decline_estimate', { option_ids: ['est_1'] });
     const res = await h.callTool('housecallpro_decline_estimate', {
       option_ids: ['est_1', 'est_2'],
       confirmToken: preview.confirmToken,
@@ -195,7 +193,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(before, before);
     const h = await harnessWith(s.fetchImpl);
 
-    const preview = parse(await h.callTool('housecallpro_decline_estimate', { option_ids: ['est_1'] }));
+    const preview = await confirmPreview(h, 'housecallpro_decline_estimate', { option_ids: ['est_1'] });
     // The contractor re-quoted the option before the user approved.
     s.setBefore(withOptions({ id: 'est_1', total_amount: 29900 }));
     const res = await h.callTool('housecallpro_decline_estimate', {
@@ -209,9 +207,7 @@ describe('housecallpro_decline_estimate', () => {
 
   it('declines when a client that can prompt accepts', async () => {
     const s = scripted(ESTIMATE, withOptions({ id: 'est_1', status: 'Declined' }));
-    const h = await harnessWith(s.fetchImpl, undefined, {
-      elicitation: async () => ({ action: 'accept', content: { confirmed: true } }),
-    });
+    const h = await harnessWith(s.fetchImpl, undefined, ELICIT_ACCEPT);
 
     const out = parse(await h.callTool('housecallpro_decline_estimate', { option_ids: ['est_1'] }));
 
@@ -221,9 +217,7 @@ describe('housecallpro_decline_estimate', () => {
 
   it('does not decline when a client that can prompt declines', async () => {
     const s = scripted(ESTIMATE, ESTIMATE);
-    const h = await harnessWith(s.fetchImpl, undefined, {
-      elicitation: async () => ({ action: 'decline' }),
-    });
+    const h = await harnessWith(s.fetchImpl, undefined, ELICIT_DECLINE);
 
     await h.callTool('housecallpro_decline_estimate', { option_ids: ['est_1'] });
 
@@ -277,7 +271,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(ESTIMATE, ESTIMATE);
     const h = await harnessWith(s.fetchImpl);
 
-    const preview = parse(await h.callTool('housecallpro_decline_estimate', { option_ids: ['est_1'] }));
+    const preview = await confirmPreview(h, 'housecallpro_decline_estimate', { option_ids: ['est_1'] });
     s.setBefore(withOptions({ id: 'est_1', status: 'Declined' }));
     const res = await h.callTool('housecallpro_decline_estimate', {
       option_ids: ['est_1'],
@@ -294,7 +288,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(ESTIMATE, ESTIMATE);
     const h = await harnessWith(s.fetchImpl);
 
-    const res = await confirmed(h, { option_ids: ['est_1'] });
+    const res = await callConfirmed(h, 'housecallpro_decline_estimate', { option_ids: ['est_1'] });
 
     expect(s.posts()).toBe(1);
     expect(res.isError).toBe(true);
@@ -311,7 +305,7 @@ describe('housecallpro_decline_estimate', () => {
     const s = scripted(before, after);
     const h = await harnessWith(s.fetchImpl);
 
-    const out = parse(await confirmed(h, { option_ids: ['est_1', 'est_2', 'est_3'] }));
+    const out = parse(await callConfirmed(h, 'housecallpro_decline_estimate', { option_ids: ['est_1', 'est_2', 'est_3'] }));
 
     expect(out.declined).toEqual(['est_1']);
     expect(out.not_confirmed).toEqual([

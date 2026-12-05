@@ -9,7 +9,16 @@
  * Every accessor tolerates a missing wrapper. This is an undocumented API and
  * it will drift; a summary that degrades beats one that throws.
  */
-import { projectOrRaw, type View } from '@chrischall/mcp-utils';
+import {
+  asArray,
+  asBoolean,
+  asNumber,
+  asRecord,
+  asString,
+  isRecord,
+  projectOrRaw,
+  type View,
+} from '@chrischall/mcp-utils';
 import type { EstimateResponse, InvoiceResponse } from './client.js';
 
 const LABEL = 'housecallpro-mcp';
@@ -90,33 +99,16 @@ export interface EstimateSummary {
 
 /** Unwrap a `{object, data}` envelope, returning undefined when it isn't one. */
 function unwrap(value: unknown): Record<string, unknown> | undefined {
-  if (!isRecord(value)) return undefined;
-  const inner = value['data'];
-  return isRecord(inner) ? inner : undefined;
+  return asRecord(asRecord(value)?.['data']);
 }
 
 /** Unwrap a `{object: 'list', data: [...]}` envelope into its array. */
 function unwrapList(value: unknown): Record<string, unknown>[] {
-  if (!isRecord(value)) return [];
-  const inner = value['data'];
-  return Array.isArray(inner) ? inner.filter(isRecord) : [];
+  return asArray(asRecord(value)?.['data']).filter(isRecord);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function str(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function num(value: unknown): number | undefined {
-  return typeof value === 'number' ? value : undefined;
-}
-
-function bool(value: unknown): boolean | undefined {
-  return typeof value === 'boolean' ? value : undefined;
-}
+/** `asString` keeping blank strings: the portal's own value, verbatim. */
+const VERBATIM = { allowEmpty: true } as const;
 
 /**
  * Money arrives as integer cents — verified against a live estimate whose
@@ -127,7 +119,7 @@ function bool(value: unknown): boolean | undefined {
  * Deliberately NOT applied to `tax.rate`, which is a fraction (0.0825).
  */
 function toUsd(value: unknown): number | undefined {
-  const cents = num(value);
+  const cents = asNumber(value);
   return cents === undefined ? undefined : Math.round(cents) / 100;
 }
 
@@ -138,27 +130,27 @@ export function summarizeEstimate(raw: EstimateResponse): EstimateSummary {
   const paymentOptions = isRecord(raw['payment_options']) ? raw['payment_options'] : {};
 
   return {
-    estimate_number: str(estimate['estimate_number']),
-    estimate_uuid: str(estimate['estimate_uuid']),
-    organization_id: str(estimate['organization_id']),
-    customer_approval_mode: str(estimate['customer_approval_mode']),
-    customer_name: str(raw['customer_name']),
-    customer_email: str(raw['customer_email']),
-    estimate_date: str(raw['estimate_date']),
-    service_date: str(raw['service_date']),
-    expiration_date: str(estimate['expiration_date']),
-    message_from_pro: str(raw['message_from_pro']),
-    service_address: str(address['printable_address']),
+    estimate_number: asString(estimate['estimate_number'], VERBATIM),
+    estimate_uuid: asString(estimate['estimate_uuid'], VERBATIM),
+    organization_id: asString(estimate['organization_id'], VERBATIM),
+    customer_approval_mode: asString(estimate['customer_approval_mode'], VERBATIM),
+    customer_name: asString(raw['customer_name'], VERBATIM),
+    customer_email: asString(raw['customer_email'], VERBATIM),
+    estimate_date: asString(raw['estimate_date'], VERBATIM),
+    service_date: asString(raw['service_date'], VERBATIM),
+    expiration_date: asString(estimate['expiration_date'], VERBATIM),
+    message_from_pro: asString(raw['message_from_pro'], VERBATIM),
+    service_address: asString(address['printable_address'], VERBATIM),
     company: {
-      name: str(raw['company_name']),
-      phone: str(raw['company_phone_number']),
-      email: str(raw['company_email']),
-      website: str(raw['company_website']),
-      address: str(raw['company_printable_address']),
+      name: asString(raw['company_name'], VERBATIM),
+      phone: asString(raw['company_phone_number'], VERBATIM),
+      email: asString(raw['company_email'], VERBATIM),
+      website: asString(raw['company_website'], VERBATIM),
+      address: asString(raw['company_printable_address'], VERBATIM),
     },
-    can_pay_online: bool(paymentOptions['can_pay_online']),
-    signatures_enabled: bool(raw['signatures_enabled']),
-    deposit_requirement: str(raw['deposit_requirement']),
+    can_pay_online: asBoolean(paymentOptions['can_pay_online']),
+    signatures_enabled: asBoolean(raw['signatures_enabled']),
+    deposit_requirement: asString(raw['deposit_requirement'], VERBATIM),
     awaiting_approval: options.some((o) => o.approval_date == null && o.status !== 'Declined'),
     options,
   };
@@ -168,33 +160,33 @@ function summarizeOption(option: Record<string, unknown>): EstimateOptionSummary
   const tax = unwrap(option['tax']);
 
   return {
-    id: str(option['id']),
-    name: str(option['name']),
-    option_number: str(option['option_number']),
-    option_date: str(option['option_date']),
-    status: str(option['status']),
-    approval_date: (str(option['approval_date']) ?? null) as string | null,
-    subtotal_cents: num(option['sub_total']),
-    total_amount_cents: num(option['total_amount']),
+    id: asString(option['id'], VERBATIM),
+    name: asString(option['name'], VERBATIM),
+    option_number: asString(option['option_number'], VERBATIM),
+    option_date: asString(option['option_date'], VERBATIM),
+    status: asString(option['status'], VERBATIM),
+    approval_date: (asString(option['approval_date'], VERBATIM) ?? null) as string | null,
+    subtotal_cents: asNumber(option['sub_total']),
+    total_amount_cents: asNumber(option['total_amount']),
     subtotal_usd: toUsd(option['sub_total']),
     total_amount_usd: toUsd(option['total_amount']),
     ...(tax
       ? {
           tax: {
-            name: str(tax['name']),
-            rate: num(tax['rate']),
-            amount_cents: num(tax['amount']),
+            name: asString(tax['name'], VERBATIM),
+            rate: asNumber(tax['rate']),
+            amount_cents: asNumber(tax['amount']),
             amount_usd: toUsd(tax['amount']),
           },
         }
       : {}),
     line_items: unwrapList(option['line_items']).map((item) => ({
-      name: str(item['name']),
-      description: str(item['description']),
-      quantity: num(item['quantity']),
-      kind: str(item['kind']),
-      unit_price_cents: num(item['unit_price']),
-      amount_cents: num(item['amount']),
+      name: asString(item['name'], VERBATIM),
+      description: asString(item['description'], VERBATIM),
+      quantity: asNumber(item['quantity']),
+      kind: asString(item['kind'], VERBATIM),
+      unit_price_cents: asNumber(item['unit_price']),
+      amount_cents: asNumber(item['amount']),
       unit_price_usd: toUsd(item['unit_price']),
       amount_usd: toUsd(item['amount']),
     })),
@@ -239,17 +231,17 @@ export function summarizeInvoice(raw: InvoiceResponse): InvoiceSummary {
   const company = isRecord(raw['company_info']) ? raw['company_info'] : {};
   const payment = isRecord(raw['payment_options']) ? raw['payment_options'] : {};
 
-  const subtotal = num(raw['subtotal']);
-  const total = num(raw['total']);
-  const due = num(raw['due_amount']);
+  const subtotal = asNumber(raw['subtotal']);
+  const total = asNumber(raw['total']);
+  const due = asNumber(raw['due_amount']);
 
   // The document states no tax. total - subtotal is the only way to surface
   // the figure the portal shows, so it is derived rather than left missing.
   const tax = total !== undefined && subtotal !== undefined ? total - subtotal : undefined;
 
   return {
-    invoice_number: str(raw['invoice_number']),
-    status: str(raw['status']),
+    invoice_number: asString(raw['invoice_number'], VERBATIM),
+    status: asString(raw['status'], VERBATIM),
     is_paid: due === 0,
     subtotal_cents: subtotal,
     total_cents: total,
@@ -259,14 +251,14 @@ export function summarizeInvoice(raw: InvoiceResponse): InvoiceSummary {
     total_usd: toUsd(total),
     due_usd: toUsd(due),
     tax_usd: toUsd(tax),
-    can_pay_online: bool(payment['can_pay_online']),
-    invoice_count: num(raw['invoice_count']),
+    can_pay_online: asBoolean(payment['can_pay_online']),
+    invoice_count: asNumber(raw['invoice_count']),
     company: {
-      name: str(company['name']),
-      phone: str(company['phone_number']),
-      email: str(company['email']),
-      website: str(company['website']),
-      organization_id: str(company['organization_uuid']),
+      name: asString(company['name'], VERBATIM),
+      phone: asString(company['phone_number'], VERBATIM),
+      email: asString(company['email'], VERBATIM),
+      website: asString(company['website'], VERBATIM),
+      organization_id: asString(company['organization_uuid'], VERBATIM),
     },
   };
 }

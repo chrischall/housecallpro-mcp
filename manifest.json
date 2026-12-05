@@ -1,5 +1,6 @@
 {
-  "manifest_version": "0.2",
+  "$schema": "https://raw.githubusercontent.com/anthropics/dxt/main/dist/mcpb-manifest.schema.json",
+  "manifest_version": "0.3",
   "name": "housecallpro-mcp",
   "display_name": "Housecall Pro",
   "version": "1.3.0",
