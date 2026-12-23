@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2](https://github.com/chrischall/housecallpro-mcp/compare/v1.3.1...v1.3.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#130](https://github.com/chrischall/housecallpro-mcp/issues/130)) ([64e9779](https://github.com/chrischall/housecallpro-mcp/commit/64e97791a17b5fcf5c87271d881a33234dd8478e))
+* **deps:** bump the MCP SDK to 2.6.0 ([#132](https://github.com/chrischall/housecallpro-mcp/issues/132)) ([7b68c07](https://github.com/chrischall/housecallpro-mcp/commit/7b68c07f7e846f66f8fa8d51a8edc0de9c62ae7d))
+
 ## [1.3.1](https://github.com/chrischall/housecallpro-mcp/compare/v1.3.0...v1.3.1) (2026-12-19)
 
 
